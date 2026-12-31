@@ -3,6 +3,8 @@
     python3 guess.py 0        # use CPU 0
     python3 guess.py 0 1      # use CPUs 0 and 1, with half the list each
 
+It always tries the whole list, so where the password is makes no difference to the time.
+
 Linux counts each thread as a CPU. Run lscpu -e to see which core each one is on.
 """
 import os
@@ -58,4 +60,4 @@ if __name__ == "__main__":
     seconds = time.perf_counter() - start
 
     cores = len({core_of(thread) for thread in threads})
-    print(f"{count(len(threads), 'thread')} on {count(cores, 'core')}: {seconds:.1f} seconds\n")
+    print(f"Tried all 10 million with {count(len(threads), 'thread')} on {count(cores, 'core')}: {seconds:.1f} seconds\n")
