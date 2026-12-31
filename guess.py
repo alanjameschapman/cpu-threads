@@ -1,9 +1,10 @@
-"""Find a 7-digit password by trying every one, from 0000000 to 9999999.
+"""How many leaked passwords are just 5 letters with 2027 on the end?
 
     python3 guess.py 0        # use CPU 0
     python3 guess.py 0 1      # use CPUs 0 and 1, with half the list each
 
-It always tries the whole list, so where the password is makes no difference to the time.
+leaked.txt holds 100 made-up passwords, scrambled. The only way to count the ones
+we want is to try all 11.9 million, from aaaaa2027 to zzzzz2027.
 
 Linux counts each thread as a CPU. Run lscpu -e to see which core each one is on.
 """
@@ -11,26 +12,30 @@ import os
 import sys
 import time
 from hashlib import sha256
-from multiprocessing import Process
+from itertools import product
+from multiprocessing import Process, SimpleQueue
+from string import ascii_lowercase as LETTERS
 
-TOTAL = 10_000_000
-# All we have is the scrambled password.
-SCRAMBLED = "fe68a21fc76bba7b3a3d8e454eca8cd258de68fd08dddf035f23ddbdce6fc049"
+YEAR = "2027"
+STARTS = [a + b for a in LETTERS for b in LETTERS]    # aa, ab, ac ... zz
 
 
-def core_of(thread):
-    """Ask Linux which core a thread is on."""
-    with open(f"/sys/devices/system/cpu/cpu{thread}/topology/core_id") as file:
+def core_of(cpu):
+    """Ask Linux which core a CPU is on."""
+    with open(f"/sys/devices/system/cpu/cpu{cpu}/topology/core_id") as file:
         return int(file.read())
 
 
-def try_block(thread, first, last):
-    """Stay on one thread and try every password from first to last."""
-    os.sched_setaffinity(0, {thread})
-    for number in range(first, last + 1):
-        guess = f"{number:07d}"
-        if sha256(guess.encode()).hexdigest() == SCRAMBLED:
-            print(f"Thread {thread} found it: {guess}", flush=True)
+def try_block(cpu, starts, leaked, results):
+    """Stay on one CPU, try every password in this block, and count the matches."""
+    os.sched_setaffinity(0, {cpu})
+    cracked = 0
+    for start in starts:
+        for a, b, c in product(LETTERS, repeat=3):
+            password = start + a + b + c + YEAR
+            if sha256(password.encode()).hexdigest() in leaked:
+                cracked += 1
+    results.put(cracked)
 
 
 def count(number, word):
@@ -38,26 +43,30 @@ def count(number, word):
 
 
 if __name__ == "__main__":
-    threads = [int(number) for number in sys.argv[1:]]
-    if not threads:
+    cpus = [int(number) for number in sys.argv[1:]]
+    if not cpus:
         sys.exit("Say which CPUs to use, for example: python3 guess.py 0 1")
-    for thread in threads:
-        if thread not in os.sched_getaffinity(0):
-            sys.exit(f"There is no CPU {thread} here. Run lscpu -e to see the CPUs you have.")
-    size = TOTAL // len(threads)
-    blocks = []
-    for i, thread in enumerate(threads):
-        first = i * size
-        last = TOTAL - 1 if thread == threads[-1] else first + size - 1
-        print(f"Thread {thread} on core {core_of(thread)}: {first:07d} to {last:07d}", flush=True)
-        blocks.append(Process(target=try_block, args=(thread, first, last)))
+    for cpu in cpus:
+        if cpu not in os.sched_getaffinity(0):
+            sys.exit(f"There is no CPU {cpu} here. Run lscpu -e to see the CPUs you have.")
+    with open("leaked.txt") as file:
+        leaked = set(file.read().split())
+
+    # Cut the list into equal blocks, one for each thread.
+    results = SimpleQueue()
+    threads = []
+    for i, cpu in enumerate(cpus):
+        block = STARTS[i * len(STARTS) // len(cpus):(i + 1) * len(STARTS) // len(cpus)]
+        threads.append(Process(target=try_block, args=(cpu, block, leaked, results)))
 
     start = time.perf_counter()
-    for block in blocks:
-        block.start()
-    for block in blocks:
-        block.join()
+    for thread in threads:
+        thread.start()
+    for thread in threads:
+        thread.join()
     seconds = time.perf_counter() - start
 
-    cores = len({core_of(thread) for thread in threads})
-    print(f"Tried all 10 million with {count(len(threads), 'thread')} on {count(cores, 'core')}: {seconds:.1f} seconds\n")
+    cracked = sum(results.get() for _ in threads)
+    cores = len({core_of(cpu) for cpu in cpus})
+    print(f"{count(len(cpus), 'thread')} on {count(cores, 'core')}: "
+          f"cracked {cracked} of {len(leaked)} in {seconds:.1f} seconds")
