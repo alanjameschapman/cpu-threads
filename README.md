@@ -1,8 +1,8 @@
-# Guess the password
+# How many passwords have 2027 in them?
 
 A server that says it has 4 CPUs may only have 2 real cores. This script shows you what difference that makes. It is the script from a KodeKloud video about virtual CPUs.
 
-It looks for a 7-digit password by trying every number from 0000000 to 9999999. You choose which CPUs it uses, and it gives each one an equal part of the list. It always tries all 10 million, even after it finds the password, so every run does the same amount of work.
+It checks all 100 million possible 8-digit passwords, from 00000000 to 99999999, and counts the ones with 2027 in them. You choose which CPUs it uses, and it gives each one an equal part of the list. The answer is always 49,999. Only the time changes.
 
 ## What you need
 
@@ -29,26 +29,26 @@ It looks for a 7-digit password by trying every number from 0000000 to 9999999. 
 3. Before each run, guess whether it will be quicker or slower than the one before.
 
    ```bash
-   python3 guess.py 0          # 1 thread on 1 core
-   python3 guess.py 0 2        # 2 threads on 1 core
-   python3 guess.py 0 1        # 2 threads on 2 cores
-   python3 guess.py 0 1 2 3    # 4 threads on 2 cores
+   python3 count.py 0          # 1 thread on 1 core
+   python3 count.py 0 2        # 2 threads on 1 core
+   python3 count.py 0 1        # 2 threads on 2 cores
+   python3 count.py 0 1 2 3    # 4 threads on 2 cores
    ```
 
 ## What to expect
 
-These are the results from a KodeBox server with 2 cores and 4 threads. Yours will differ.
+These are the results from a KodeBox server with 2 cores and 4 threads. Each time is the middle one of 3 runs. Yours will differ.
 
 | CPUs used | Threads and cores | Time |
 | --- | --- | --- |
-| 0 | 1 thread on 1 core | 11.0 seconds |
-| 0 2 | 2 threads on 1 core | 12.0 seconds |
-| 0 1 | 2 threads on 2 cores | 5.5 seconds |
-| 0 1 2 3 | 4 threads on 2 cores | 6.0 seconds |
-
-On another server of the same kind, 2 threads on 1 core took 14.4 seconds. It was still slower than 1 thread.
+| 0 | 1 thread on 1 core | 14.1 seconds |
+| 0 2 | 2 threads on 1 core | 15.4 seconds |
+| 0 1 | 2 threads on 2 cores | 7.1 seconds |
+| 0 1 2 3 | 4 threads on 2 cores | 7.7 seconds |
 
 Linux counts every thread as a CPU, and many cloud servers sell each thread as a virtual CPU. Two threads on the same core share the parts that do the sums and the core's fast memory. This job is nearly all sums, so the second thread doesn't help. Jobs that spend time waiting for main memory can get faster with it.
+
+**Why 49,999?** 2027 can start in 5 places in an 8-digit password, and the other 4 digits can be anything, which makes 5 x 10,000 = 50,000. But 20272027 has it twice, so it gets counted twice in that sum.
 
 ## When you finish
 
