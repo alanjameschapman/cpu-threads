@@ -35,26 +35,27 @@ def count(number, word):
     return f"{number} {word}" if number == 1 else f"{number} {word}s"
 
 
-threads = [int(number) for number in sys.argv[1:]]
-if not threads:
-    sys.exit("Say which CPUs to use, for example: python3 guess.py 0 1")
-for thread in threads:
-    if thread not in os.sched_getaffinity(0):
-        sys.exit(f"There is no CPU {thread} here. Run lscpu -e to see the CPUs you have.")
-size = TOTAL // len(threads)
-blocks = []
-for i, thread in enumerate(threads):
-    first = i * size
-    last = TOTAL - 1 if thread == threads[-1] else first + size - 1
-    print(f"Thread {thread} on core {core_of(thread)}: {first:07d} to {last:07d}", flush=True)
-    blocks.append(Process(target=try_block, args=(thread, first, last)))
+if __name__ == "__main__":
+    threads = [int(number) for number in sys.argv[1:]]
+    if not threads:
+        sys.exit("Say which CPUs to use, for example: python3 guess.py 0 1")
+    for thread in threads:
+        if thread not in os.sched_getaffinity(0):
+            sys.exit(f"There is no CPU {thread} here. Run lscpu -e to see the CPUs you have.")
+    size = TOTAL // len(threads)
+    blocks = []
+    for i, thread in enumerate(threads):
+        first = i * size
+        last = TOTAL - 1 if thread == threads[-1] else first + size - 1
+        print(f"Thread {thread} on core {core_of(thread)}: {first:07d} to {last:07d}", flush=True)
+        blocks.append(Process(target=try_block, args=(thread, first, last)))
 
-start = time.perf_counter()
-for block in blocks:
-    block.start()
-for block in blocks:
-    block.join()
-seconds = time.perf_counter() - start
+    start = time.perf_counter()
+    for block in blocks:
+        block.start()
+    for block in blocks:
+        block.join()
+    seconds = time.perf_counter() - start
 
-cores = len({core_of(thread) for thread in threads})
-print(f"{count(len(threads), 'thread')} on {count(cores, 'core')}: {seconds:.1f} seconds\n")
+    cores = len({core_of(thread) for thread in threads})
+    print(f"{count(len(threads), 'thread')} on {count(cores, 'core')}: {seconds:.1f} seconds\n")
