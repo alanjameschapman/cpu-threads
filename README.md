@@ -14,8 +14,8 @@ It checks all 100 million possible 8-digit passwords, from 00000000 to 99999999,
 1. Clone this repo and go into its folder.
 
    ```bash
-   git clone https://github.com/alanjameschapman/virtual-cpus
-   cd virtual-cpus
+   git clone https://github.com/alanjameschapman/cpu-threads
+   cd cpu-threads
    ```
 
 2. See which core each CPU is on. CPUs with the same number in the CORE column share a core.
