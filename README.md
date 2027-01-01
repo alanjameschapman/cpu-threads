@@ -14,8 +14,8 @@ It checks all 100 million possible 8-digit passwords, from 00000000 to 99999999,
 1. Clone this repo and go into its folder.
 
    ```bash
-   git clone https://github.com/alanjameschapman/cpu-threads
-   cd cpu-threads
+   git clone https://github.com/alanjameschapman/virtual-cpus
+   cd virtual-cpus
    ```
 
 2. See which core each CPU is on. CPUs with the same number in the CORE column share a core.
@@ -24,14 +24,19 @@ It checks all 100 million possible 8-digit passwords, from 00000000 to 99999999,
    lscpu -e=CPU,CORE
    ```
 
-   On our server, CPUs 0 and 2 share core 0, and CPUs 1 and 3 share core 1. If yours are different, change the numbers in step 3.
+   On our server, CPUs 0 and 2 share core 0, and CPUs 1 and 3 share core 1. If yours are different, change the numbers in the next steps.
 
-3. Before each run, guess whether it will be quicker or slower than the one before.
+3. Before each run, guess whether it will be quicker or slower than the first one.
 
    ```bash
    python3 count.py 0          # 1 thread on 1 core
-   python3 count.py 0 2        # 2 threads on 1 core
    python3 count.py 0 1        # 2 threads on 2 cores
+   python3 count.py 0 2        # 2 threads on 1 core
+   ```
+
+4. Optional, and not in the video: try all 4 CPUs.
+
+   ```bash
    python3 count.py 0 1 2 3    # 4 threads on 2 cores
    ```
 
@@ -42,8 +47,8 @@ These are the results from a KodeBox server with 2 cores and 4 threads. Each tim
 | CPUs used | Threads and cores | Time |
 | --- | --- | --- |
 | 0 | 1 thread on 1 core | 14.1 seconds |
-| 0 2 | 2 threads on 1 core | 15.4 seconds |
 | 0 1 | 2 threads on 2 cores | 7.1 seconds |
+| 0 2 | 2 threads on 1 core | 15.4 seconds |
 | 0 1 2 3 | 4 threads on 2 cores | 7.7 seconds |
 
 Linux counts every thread as a CPU, and many cloud servers sell each thread as a virtual CPU. Two threads on the same core share the parts that do the sums and the core's fast memory. This job is nearly all sums, so the second thread doesn't help. Jobs that spend time waiting for main memory can get faster with it.
